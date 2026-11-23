@@ -1,6 +1,7 @@
 """Adaptador dos comandos para o Telegram."""
 
 import asyncio
+import hashlib
 import json
 from collections import defaultdict
 from urllib.parse import urlencode
@@ -9,13 +10,25 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from handlers import core
+from database import database
 from config import IOS_SHORTCUT_INSTALL_URL, SHORTCUT_API_BASE_URL
 from site_web import tokens
 from formatacao import formatar_quantidade
 
 URL_SITE = "http://localhost:8765"
+AVISO_FOTO = (
+    "Com sua autorização, o bot envia a imagem inteira recebida pelo Telegram à API "
+    "Gemini do Google para extrair produtos e quantidades. O Google "
+    "pode usar o conteúdo para melhorar seus serviços. Envie apenas notas fictícias sem "
+    "dados pessoais, sensíveis ou confidenciais.\n\n"
+    "Seu aceite fica registrado com sua conta, data e o texto deste aviso. "
+    "Você pode revogar pelo comando /privacidade e cadastrar itens manualmente pelo /site.\n\n"
+    "Termos da API: https://ai.google.dev/gemini-api/terms"
+)
+PREFIXO_FOTO = "foto_" + hashlib.sha256(AVISO_FOTO.encode()).hexdigest()[:16] + "_"
 
 _locks_por_usuario = defaultdict(asyncio.Lock)
+_solicitacoes_foto_pendentes = {}
 
 
 def _obter_lock_usuario(user_id: int) -> asyncio.Lock:
@@ -25,15 +38,38 @@ def _obter_lock_usuario(user_id: int) -> asyncio.Lock:
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     mensagem = (
         "Olá! Sou seu assistente de despensa inteligente. 🥫\n\n"
-        "Envie a foto de uma nota fiscal de supermercado para eu cadastrar seus itens\n"
+        "Para testar a leitura de fotos, envie apenas uma nota fiscal fictícia sem dados pessoais.\n"
         "Você também pode me enviar mensagens de texto descrevendo os itens que deseja adicionar ou consumir.\n"
-        "Use /despensa para ver a lista de itens cadastrados.\n"
-        "Use /atalho para instalar o Atalho no iPhone e vincular sua conta.\n"
-        "Use /site para obter um link pessoal para consultar e editar sua despensa no site. Caso o link pare de funcionar, tente gerar um novo link pessoal.\n"
-        "Use /start para ver esta mensagem novamente."
+        "• Use /despensa para ver a lista de itens cadastrados.\n"
+        "• Use /privacidade para gerenciar a autorização de leitura de fotos.\n"
+        "• Use /atalho para instalar o Atalho no iPhone e vincular sua conta.\n"
+        "• Use /site para obter um link pessoal para consultar e editar sua despensa no site. Caso o link pare de funcionar, basta enviar /site novamente.\n"
+        "• Use /start para ver esta mensagem novamente.\n\n"
+
+        "O bot registra sua escolha sobre a leitura de fotos no banco de dados."
         
     )
     await update.message.reply_text(mensagem)
+
+
+async def privacidade_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_chat.type != "private":
+        await update.effective_message.reply_text("Abra uma conversa privada com o bot para gerenciar a autorização.")
+        return
+    await _mostrar_aviso_foto(update.effective_message, update.effective_user.id)
+
+
+async def _mostrar_aviso_foto(mensagem, user_id: int):
+    autorizado = database.foto_autorizada(user_id, AVISO_FOTO)
+    botoes = [[
+        InlineKeyboardButton("Autorizar", callback_data=PREFIXO_FOTO + "aceitar"),
+        InlineKeyboardButton("Não autorizo", callback_data=PREFIXO_FOTO + "recusar"),
+    ]]
+    if autorizado:
+        botoes.append([InlineKeyboardButton("Revogar autorização", callback_data=PREFIXO_FOTO + "revogar")])
+    await mensagem.reply_text(
+        AVISO_FOTO, reply_markup=InlineKeyboardMarkup(botoes), disable_web_page_preview=True,
+    )
 
 
 async def atalho_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -154,7 +190,32 @@ async def _lidar_com_botoes(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = query.from_user.id
     print(f"Botão pressionado por {user_id}: {dados}")
 
-    if dados.startswith("remover_"):
+    if dados.startswith("foto_"):
+        if update.effective_chat.type != "private":
+            return
+        if not dados.startswith(PREFIXO_FOTO):
+            await query.edit_message_text("Este aviso mudou. Envie /privacidade para ler a versão atual.")
+            return
+        acao = dados.removeprefix(PREFIXO_FOTO)
+        if acao not in ("aceitar", "recusar", "revogar"):
+            return
+        autorizado = acao == "aceitar"
+        if autorizado and database.foto_autorizada(user_id, AVISO_FOTO):
+            resposta = "Você já autorizou anteriormente. Sua autorização continua ativa."
+        else:
+            database.registrar_autorizacao_foto(user_id, AVISO_FOTO, autorizado)
+            resposta = (
+                "Autorização registrada. Envie apenas notas fictícias sem dados pessoais."
+                if autorizado else
+                "Leitura desativada. As próximas fotos que você enviar não serão processadas enquanto a autorização estiver desativada."
+            )
+        solicitacoes = _solicitacoes_foto_pendentes.pop(user_id, {})
+        await query.edit_message_text(resposta + "\nPara gerenciar sua escolha, use /privacidade.")
+        if autorizado:
+            for fotos in solicitacoes.values():
+                for mensagem in sorted(fotos.values(), key=lambda foto: foto.message_id):
+                    await _processar_foto(mensagem, context)
+    elif dados.startswith("remover_"):
         item_id = dados.split("_", 1)[1]
         item = core.selecionar_item(user_id, item_id)
         if not item:
@@ -230,27 +291,47 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
-    mensagem_espera = await update.message.reply_text("Recebi a nota! 🔍 Lendo os itens...")
+    if update.effective_chat.type != "private":
+        await update.message.reply_text("Use uma conversa privada com o bot para enviar fotos de teste.")
+        return
     async with _obter_lock_usuario(user_id):
-        foto = update.message.photo[-1]
-        arquivo_foto = await context.bot.get_file(foto.file_id)
-        foto_bytes = await arquivo_foto.download_as_bytearray()
-        user = update.message.from_user
-        resultado = await asyncio.to_thread(
-            core.processar_nota,
-            foto_bytes,
-            user.id,
-            user.first_name,
-        )
-
-        if "erro" in resultado:
-            print(f"\n[ERRO NA IA]: {resultado['erro']}\n")
-            await mensagem_espera.edit_text("Putz, não consegui ler essa nota com clareza. Pode mandar outra foto?")
+        if not database.foto_autorizada(user_id, AVISO_FOTO):
+            mensagem = update.message
+            solicitacao = (
+                ("album", mensagem.media_group_id) if mensagem.media_group_id
+                else ("foto", mensagem.message_id)
+            )
+            solicitacoes = _solicitacoes_foto_pendentes.setdefault(user_id, {})
+            fotos = solicitacoes.setdefault(solicitacao, {})
+            primeiro_envio = not fotos
+            fotos[mensagem.message_id] = mensagem
+            if primeiro_envio:
+                await _mostrar_aviso_foto(mensagem, user_id)
             return
+        await _processar_foto(update.message, context)
 
-        texto = "✅ *Itens adicionados à sua despensa:*\n\n"
-        for item in resultado.get("itens", []):
-            texto += f"• {formatar_quantidade(item['quantidade'])} {item['unidade_medida']} de {item['nome']} ({item['categoria']})\n"
-        if resultado.get("avisos"):
-            texto += "\n⚠️ " + "\n⚠️ ".join(resultado["avisos"])
-        await mensagem_espera.edit_text(texto, parse_mode="Markdown")
+
+async def _processar_foto(mensagem, context):
+    mensagem_espera = await mensagem.reply_text("Recebi a nota! 🔍 Lendo os itens...")
+    foto = mensagem.photo[-1]
+    arquivo_foto = await context.bot.get_file(foto.file_id)
+    foto_bytes = await arquivo_foto.download_as_bytearray()
+    user = mensagem.from_user
+    resultado = await asyncio.to_thread(
+        core.processar_nota,
+        foto_bytes,
+        user.id,
+        user.first_name,
+    )
+
+    if "erro" in resultado:
+        print(f"\n[ERRO NA IA]: {resultado['erro']}\n")
+        await mensagem_espera.edit_text("Putz, não consegui ler essa nota com clareza. Pode mandar outra foto?")
+        return
+
+    texto = "✅ *Itens adicionados à sua despensa:*\n\n"
+    for item in resultado.get("itens", []):
+        texto += f"• {formatar_quantidade(item['quantidade'])} {item['unidade_medida']} de {item['nome']} ({item['categoria']})\n"
+    if resultado.get("avisos"):
+        texto += "\n⚠️ " + "\n⚠️ ".join(resultado["avisos"])
+    await mensagem_espera.edit_text(texto, parse_mode="Markdown")

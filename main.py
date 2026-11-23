@@ -29,6 +29,7 @@ def main():
 
     # Registra os manipuladores (Handlers)
     app.add_handler(CommandHandler("start", handlers.start_command))
+    app.add_handler(CommandHandler("privacidade", handlers.privacidade_command))
     app.add_handler(CommandHandler("despensa", handlers.listar_despensa))
     app.add_handler(CommandHandler("atalho", handlers.atalho_command))
     app.add_handler(CommandHandler("site", handlers.site_command))

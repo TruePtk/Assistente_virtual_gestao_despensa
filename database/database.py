@@ -10,6 +10,15 @@ DB_FILE = "despensa.db"
 def inicializar_banco():
     """Cria o arquivo despensa.db e as tabelas se não existirem."""
     with sqlite3.connect(DB_FILE) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS autorizacoes_foto (
+                id INTEGER PRIMARY KEY,
+                telegram_id INTEGER NOT NULL,
+                aviso TEXT NOT NULL,
+                autorizado INTEGER NOT NULL,
+                registrado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
         cursor = conn.cursor()
         
         # Tabela de Usuários
@@ -61,6 +70,18 @@ def inicializar_banco():
                 criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         ''')
+        # Mantém somente o token mais recente por conta antes de impor a unicidade.
+        cursor.execute('''
+            DELETE FROM shortcut_tokens
+            WHERE rowid NOT IN (
+                SELECT MAX(rowid) FROM shortcut_tokens GROUP BY telegram_id
+            )
+        ''')
+        cursor.execute('''
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_shortcut_tokens_telegram_id
+            ON shortcut_tokens (telegram_id)
+        ''')
+        cursor.execute("DELETE FROM shortcut_pairings WHERE expira_em <= CURRENT_TIMESTAMP")
 
         colunas = {linha[1] for linha in cursor.execute("PRAGMA table_info(itens_despensa)")}
         for coluna in ("ultimo_consumo", "ultimo_lembrete", "lembrar_depois"):
@@ -90,6 +111,7 @@ def criar_vinculacao_atalho(codigo_hash: str, telegram_id: int, validade_minutos
     expira_em = (datetime.now(timezone.utc).replace(tzinfo=None)
                  + timedelta(minutes=validade_minutos)).strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_FILE) as conn:
+        conn.execute("DELETE FROM shortcut_pairings WHERE expira_em <= CURRENT_TIMESTAMP")
         conn.execute("DELETE FROM shortcut_pairings WHERE telegram_id = ?", (telegram_id,))
         conn.execute(
             "INSERT INTO shortcut_pairings (codigo_hash, telegram_id, expira_em) VALUES (?, ?, ?)",
@@ -98,7 +120,7 @@ def criar_vinculacao_atalho(codigo_hash: str, telegram_id: int, validade_minutos
         conn.commit()
 
 def trocar_codigo_atalho_por_token(codigo_hash: str, telegram_id: int, token_hash: str) -> bool:
-    """Consome o código uma única vez e cria um token persistente para o atalho."""
+    """Consome o código e substitui o token persistente anterior dessa conta."""
     with sqlite3.connect(DB_FILE) as conn:
         cursor = conn.cursor()
         cursor.execute("BEGIN IMMEDIATE")
@@ -111,6 +133,7 @@ def trocar_codigo_atalho_por_token(codigo_hash: str, telegram_id: int, token_has
             conn.rollback()
             return False
         cursor.execute("DELETE FROM shortcut_pairings WHERE codigo_hash = ?", (codigo_hash,))
+        cursor.execute("DELETE FROM shortcut_tokens WHERE telegram_id = ?", (telegram_id,))
         cursor.execute(
             "INSERT INTO shortcut_tokens (token_hash, telegram_id) VALUES (?, ?)",
             (token_hash, telegram_id),
@@ -309,6 +332,24 @@ def consumir_quantidade_item(item_id: int, telegram_id: int, quantidade_subtrair
                 return f"Baixa registrada! Restam {formatar_quantidade(nova_qtd)} de {nome}."
         except ValueError:
             return "Erro ao calcular a quantidade."
+
+def foto_autorizada(telegram_id: int, aviso: str) -> bool:
+    with sqlite3.connect(DB_FILE) as conn:
+        linha = conn.execute(
+            "SELECT autorizado, aviso FROM autorizacoes_foto "
+            "WHERE telegram_id = ? ORDER BY id DESC LIMIT 1",
+            (telegram_id,),
+        ).fetchone()
+        return linha == (1, aviso)
+
+
+def registrar_autorizacao_foto(telegram_id: int, aviso: str, autorizado: bool):
+    with sqlite3.connect(DB_FILE) as conn:
+        conn.execute(
+            "INSERT INTO autorizacoes_foto (telegram_id, aviso, autorizado) VALUES (?, ?, ?)",
+            (telegram_id, aviso, autorizado),
+        )
+
 
 # Executa a criação das tabelas assim que este arquivo for importado
 inicializar_banco()

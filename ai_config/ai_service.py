@@ -104,6 +104,7 @@ def interpretar_intencao_usuario(texto_usuario: str) -> dict:
         Para "consultar", não inclua item_alvo.
         Para "duvida_geral", inclua uma operação com "acao": "duvida_geral" e uma chave "resposta" com a resposta do bot.
         Não misture uma dúvida geral com operações de despensa.
+        Você pode ajudar o usuário a criar uma receita caso ele te passe os itens que possui na despensa, mas não inclua isso no JSON. Apenas responda com a receita em "resposta" e não inclua operações de despensa.
         Mensagem: "{texto_usuario}"
     """
     
