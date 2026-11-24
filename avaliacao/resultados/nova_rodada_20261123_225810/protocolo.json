@@ -1,0 +1,39 @@
+{
+  "tipo": "nova rodada; não reproduz a execução de 18/11/2026",
+  "inicio": "2026-11-23T22:58:10.393908-03:00",
+  "commit_base": "2ad413018bcea49ad5d425c59b66bded36b44efa",
+  "arquivos_sha256": {
+    "avaliacao\\perguntas_ineditas.csv": "356678b69e5c6c3b06d6e736bef8392bd701f7754c6d8e84e52e9dbff385bddf",
+    "ai_config\\ai_service.py": "16c9f24fc1df3676d3dff9ed835cf8c8cc1d677ea7a65f582ad68f6d4337b4fa",
+    "handlers\\core.py": "6776f1b4a8004bc0fd3f690b2459237a12702da18b680e5b4e048f28bb700f0c",
+    "avaliacao\\avaliar_mensagens.py": "bcdf38231f85027f48a940adc254df2e851cae040bcc77cacddfa73bd4898f7a",
+    "avaliacao\\nova_rodada_auditavel.py": "fe41c8567602130bf6e3bff16420696f999583494dc3405db8c49f5b302d5ff2"
+  },
+  "modelos_configurados": [
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite"
+  ],
+  "parametros_geracao": "não definidos explicitamente no código",
+  "casos": 21,
+  "repeticoes": 1,
+  "pausa_segundos": 1,
+  "estado_inicial": {
+    "arroz": 2.0,
+    "feijao": 1.0,
+    "macarrao": 3.0,
+    "leite": 4.0,
+    "leite condensado": 2.0,
+    "ovo": 12.0,
+    "queijo mussarela": 1.0,
+    "queijo prato": 1.0,
+    "iogurte natural": 6.0,
+    "banana": 6.0,
+    "tomate": 5.0,
+    "cebola": 3.0,
+    "detergente": 2.0,
+    "sabao em po": 1.0,
+    "chocolate": 3.0,
+    "biscoito recheado": 2.0
+  },
+  "criterio": "o mesmo comparar() e acoes_da_intencao() do avaliador original"
+}
