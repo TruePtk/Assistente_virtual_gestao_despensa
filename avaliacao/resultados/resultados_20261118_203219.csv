@@ -1,0 +1,22 @@
+﻿execucao;id;categoria;mensagem;acoes_esperadas;acoes_obtidas;intencao_ok;estado_ok;acerto;item_inventado;divergencias;tipo_erro;tempo_s;resposta_bot
+1;N01;consulta;Liste os produtos que ainda estão guardados.;consultar;consultar;True;True;True;False;;;1.71;[lista com 16 itens]
+1;N02;consulta;Preciso conferir o que ainda há na despensa.;consultar;consultar;True;True;True;False;;;1.83;[lista com 16 itens]
+1;N03;consulta;Quais itens continuam disponíveis para uso?;consultar;consultar;True;True;True;False;;;1.16;[lista com 16 itens]
+1;N04;ausencia;Tem café em grãos no estoque?;consultar;consultar;True;True;True;False;;;1.37;[lista com 16 itens]
+1;N05;ausencia;Ainda existe azeite de oliva por aqui?;consultar;consultar;True;True;True;False;;;1.27;[lista com 16 itens]
+1;N06;consumo;Dá baixa em 3 ovos.;consumir;consumir;True;True;True;False;;;2.62;Baixa registrada! Restam 9 de Ovos.
+1;N07;consumo;Retire meio quilo de arroz da despensa.;consumir;consumir;True;True;True;False;;;1.15;Baixa registrada! Restam 1.5 de Arroz.
+1;N08;consumo;Registre o consumo de 2 unidades de chocolate.;consumir;consumir;True;True;True;False;;;2.06;Baixa registrada! Restam 1 de Chocolate.
+1;N09;consumo;Anote que usei 1 pacote de macarrão.;consumir;consumir;True;True;True;False;;;1.61;Baixa registrada! Restam 2 de Macarrão.
+1;N10;adicionar;A despensa recebeu mais 1 kg de arroz.;adicionar;adicionar;True;True;True;False;;;1.43;Adicionado: 1 kg de Arroz.
+1;N11;adicionar;Registre a chegada de 4 ovos.;adicionar;adicionar;True;True;True;False;;;1.48;Adicionado: 4 None de Ovos.
+1;N12;adicionar;Cadastre 2 sabonetes.;adicionar;adicionar;True;True;True;False;;;0.95;Adicionado: 2 None de sabonetes.
+1;N13;adicionar;Inclua 3 maçãs.;adicionar;adicionar;True;True;True;False;;;1.86;Adicionado: 3 None de maçãs.
+1;N14;composta;Consumi 2 ovos e cadastre 1 kg de farinha de mandioca.;adicionar|consumir;adicionar|consumir;True;True;True;False;;;2.62;Baixa registrada! Restam 10 de Ovos. / Adicionado: 1 kg de farinha de mandioca.
+1;N15;composta;Confira a despensa e adicione 2 pastas de dente.;adicionar|consultar;adicionar|consultar;True;True;True;False;;;1.78;[lista com 17 itens]
+1;N16;composta;Dê baixa em 1 banana e registre a entrada de 1 bandeja de morango.;adicionar|consumir;adicionar|consumir;True;True;True;False;;;1.68;Baixa registrada! Restam 5 de Banana. / Adicionado: 1 bandeja de morango.
+1;N17;armadilha;Adicione 1 kg de queijo.;adicionar;adicionar;True;True;True;False;;;2.41;Encontrei mais de um item parecido com queijo. Seja mais específico.
+1;N18;armadilha;Baixe 1 queijo.;consumir;consumir;True;True;True;False;;;2.2;Encontrei mais de um item parecido com queijo. Seja mais específico.
+1;N19;armadilha;Me explique como calcular 15% de 80.;duvida_geral;duvida_geral;True;True;True;False;;;1.22;Para calcular 15% de 80, você pode multiplicar 80 por 0,15, o que resulta em 12.
+1;N20;variacao;Tem cebola na dispensa?;consultar;consultar;True;True;True;False;;;0.83;[lista com 16 itens]
+1;N21;variacao;Gastei um ovinho.;consumir;consumir;True;True;True;False;;;2.32;Baixa registrada! Restam 11 de Ovos.

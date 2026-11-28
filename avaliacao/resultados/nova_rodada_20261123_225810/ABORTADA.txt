@@ -1,0 +1,1 @@
+Tentativa abortada após três casos por falha de DNS em ambas as chamadas aos modelos. Não usar como resultado da nova rodada.
