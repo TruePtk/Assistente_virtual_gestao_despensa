@@ -32,7 +32,7 @@ O modelo principal `gemini-3.1-flash-lite` respondeu 19 casos. Em dois casos hou
 
 ## Integridade e rastreabilidade
 
-- `execucoes.jsonl` — SHA-256 `f52c5b735caadd52be44402483ac5511ae71b061c7bb6a03f4f1d2022cbd9fce`; 21 registros com estado inicial, esperado e observado, chamadas aos modelos, intenção interpretada e saída do sistema.
+- `execucoes.jsonl` — SHA-256 `a18acc41699ce836ea27c14cf07ddb9f911780d44e75e3e16ee8e646a8337658`; 21 registros com estado inicial, esperado e observado, chamadas aos modelos, intenção interpretada e saída do sistema.
 - `protocolo.json` — data e versão Git de base, hashes dos arquivos de código, prompt e gabarito, modelos configurados, critérios e estado inicial.
 - `quadro_para_orientador.csv` — projeção legível dos dados originais para conferência, gerada após a execução.
 - `resumo.json` — indicadores recalculados dos 21 registros.
