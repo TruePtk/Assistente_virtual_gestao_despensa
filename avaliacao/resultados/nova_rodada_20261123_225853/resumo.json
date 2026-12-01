@@ -3,6 +3,7 @@
   "acertos": 21,
   "media_s": 1.437142857142857,
   "mediana_s": 0.78,
-  "p95": 3.82,
+  "p95_s": 3.82,
+  "metodo_p95": "posto mais próximo: ceil(0.95 × 21) = 20º valor ordenado",
   "fim": "2026-11-23T22:59:51.457489-03:00"
 }

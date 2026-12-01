@@ -14,6 +14,7 @@ import json
 import sqlite3
 import os
 import statistics
+import math
 import sys
 import time
 from collections import defaultdict
@@ -192,7 +193,7 @@ def resumo(resultados, n_rep):
     print(f"Falhas de IA/exceções:   "
           f"{pct(sum(r['tipo_erro'] in ('ia_indisponivel', 'excecao') for r in resultados), total)}")
     tempos = [r["tempo_s"] for r in resultados]
-    p95 = sorted(tempos)[max(0, int(len(tempos) * 0.95) - 1)]
+    p95 = sorted(tempos)[math.ceil(len(tempos) * 0.95) - 1]
     print(f"Tempo: média {statistics.mean(tempos):.2f}s | "
           f"mediana {statistics.median(tempos):.2f}s | p95 {p95:.2f}s")
 

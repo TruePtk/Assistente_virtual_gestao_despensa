@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import math
 import statistics
 import sys
 import time
@@ -90,7 +91,8 @@ def main():
     tempos = sorted(r["tempo_s"] for r in resultados)
     resumo = {"casos": len(resultados), "acertos": sum(r["acerto"] for r in resultados),
               "media_s": statistics.mean(tempos), "mediana_s": statistics.median(tempos),
-              "p95_metodo_original_s": tempos[max(0, int(len(tempos) * .95) - 1)],
+              "p95_s": tempos[math.ceil(len(tempos) * 0.95) - 1],
+              "metodo_p95": "posto mais próximo",
               "fim": datetime.now().astimezone().isoformat()}
     (SAIDA / "resumo.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=2), encoding="utf-8")
     print(SAIDA)
